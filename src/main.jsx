@@ -928,7 +928,9 @@ function App() {
                   onOpen={openShift}
                   onClose={closeShift}
                 />
-                {["manager", "kitchen", "billing", "waiter"].includes(
+              </>
+            )}
+            {["manager", "kitchen", "billing", "waiter"].includes(
                   staffRole,
                 ) && (
                   <section className="dash-panel">
@@ -962,8 +964,6 @@ function App() {
                     )}
                   </section>
                 )}
-              </>
-            )}
             {staffRole === "manager" && (
               <>
                 <MenuEditor menu={menu} onSave={saveMenuItem} />
