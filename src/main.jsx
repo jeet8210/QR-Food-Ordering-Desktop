@@ -76,7 +76,7 @@ function App(){
   className="outline-btn"
   onClick={async () => {
     try {
-      const qr = await api(`/tables/${qrTable}/qr`);
+      const qr = await api(`/qr?table=${qrTable}`);
       setTableQR(qr);
     } catch (e) {
       toast(e.message);
