@@ -1590,8 +1590,56 @@ function App() {
                   </small>
                 </div>
               )}
-              <button className="primary-btn wide" onClick={payOnline}>
-                Pay online with Razorpay
+              {billTotal > 0 && (
+                <div className="payment-qr">
+                  {paymentQR ? (
+                    <img src={paymentQR} alt="UPI Payment QR Code" />
+                  ) : (
+                    <div className="qr-placeholder">
+                      <QrCode size={72} />
+                    </div>
+                  )}
+
+                  <span>
+                    {t(
+                      "Scan to pay with any UPI app",
+                      "Kisi bhi UPI app se scan karein",
+                    )}
+                  </span>
+
+                  <small>
+                    {t(
+                      "Amount is pre-filled · GST included",
+                      "Rakam pehle se bhari hai · GST shaamil",
+                    )}
+                  </small>
+                </div>
+              )}
+
+              <button
+                className="primary-btn wide"
+                onClick={() =>
+                  toast(
+                    "Scan the amount-filled UPI QR code above to pay online.",
+                  )
+                }
+              >
+                Pay Online · Scan UPI QR
+              </button>
+
+              <button
+                className="outline-btn wide"
+                onClick={() => toast("Please pay at the billing counter.")}
+              >
+                Pay at Counter
+              </button>
+
+              <button className="outline-btn wide" onClick={shareWhatsApp}>
+                Share receipt on WhatsApp
+              </button>
+
+              <button className="primary-btn wide" onClick={printBill}>
+                <Download size={16} /> Download your bill
               </button>
               <button className="outline-btn wide" onClick={shareWhatsApp}>
                 Share receipt on WhatsApp
