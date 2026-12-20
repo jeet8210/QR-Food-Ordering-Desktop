@@ -295,8 +295,13 @@ function App() {
   const loadStaffData = () => {
     loadOrders();
     api("/waiter-calls")
-      .then(setWaiterCalls)
-      .catch(() => {});
+      .then((data) => {
+        setWaiterCalls(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        console.error("Waiter calls fetch failed:", error);
+        toast(`Waiter calls error: ${error.message}`);
+      });
     if (staffRole === "manager") {
       api("/staff/menu")
         .then(setMenu)
@@ -475,11 +480,21 @@ function App() {
     setLogged(false);
   };
   const updateStatus = async (id, status) => {
-    await api(`/orders/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    }).catch(() => {});
-    setOrders((p) => p.map((o) => (o._id === id ? { ...o, status } : o)));
+    try {
+      await api(`/orders/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+
+      setOrders((prev) =>
+        prev.map((o) => (o._id === id ? { ...o, status } : o)),
+      );
+
+      toast(`Order status updated to ${status}`);
+      await loadStaffData();
+    } catch (error) {
+      toast(`Status update failed: ${error.message}`);
+    }
   };
   const updateAvailability = async (item) => {
     try {
@@ -725,11 +740,19 @@ function App() {
     }
   };
   const attendCall = async (id) => {
-    await api(`/waiter-calls/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ status: "Attended" }),
-    }).catch(() => {});
-    setWaiterCalls((p) => p.filter((x) => x._id !== id));
+    try {
+      await api(`/waiter-calls/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "Attended" }),
+      });
+
+      setWaiterCalls((prev) => prev.filter((call) => call._id !== id));
+
+      toast("Waiter call marked as attended");
+      await loadStaffData();
+    } catch (error) {
+      toast(`Failed to attend call: ${error.message}`);
+    }
   };
   const sendFeedback = async (stars, message) => {
     try {
@@ -842,6 +865,56 @@ function App() {
                 </strong>
               </div>
             </div>
+            {["manager", "kitchen"].includes(staffRole) && (
+              <section className="dash-panel">
+                <div className="panel-head">
+                  <h2>Kitchen Order Board</h2>
+                  <span className="count-pill">
+                    {
+                      orders.filter(
+                        (o) => !["Served", "Cancelled"].includes(o.status),
+                      ).length
+                    }{" "}
+                    Active
+                  </span>
+                </div>
+
+                {orders
+                  .filter((o) => !["Served", "Cancelled"].includes(o.status))
+                  .map((o) => (
+                    <div className="order-card" key={o._id}>
+                      <h3>Table {o.table}</h3>
+                      <p>Order Status: {o.status}</p>
+
+                      {o.items?.map((item, index) => (
+                        <p key={index}>
+                          {item.quantity} × {item.name}
+                        </p>
+                      ))}
+
+                      <button
+                        className="primary-btn"
+                        onClick={() =>
+                          updateStatus(
+                            o._id,
+                            o.status === "New"
+                              ? "Preparing"
+                              : o.status === "Preparing"
+                                ? "Ready"
+                                : "Served",
+                          )
+                        }
+                      >
+                        {o.status === "New"
+                          ? "Start Preparing"
+                          : o.status === "Preparing"
+                            ? "Mark Ready"
+                            : "Mark Served"}
+                      </button>
+                    </div>
+                  ))}
+              </section>
+            )}
             {["manager", "billing"].includes(staffRole) && (
               <>
                 <SalesReport orders={orders} />
