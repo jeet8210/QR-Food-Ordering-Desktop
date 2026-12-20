@@ -168,6 +168,7 @@ function App() {
     [logged, setLogged] = useState(false),
     [notice, setNotice] = useState(""),
     [paymentQR, setPaymentQR] = useState(""),
+    [counterPaid, setCounterPaid] = useState(false),
     [qrTable, setQrTable] = useState("01"),
     [tableQR, setTableQR] = useState(""),
     [sessionId, setSessionId] = useState(""),
@@ -449,6 +450,39 @@ function App() {
   useEffect(() => {
     if (view === "bill" && paymentAmount > 0) makePayment();
   }, [view, paymentAmount]);
+  const payAtCounter = async () => {
+    if (!billItems.length) {
+      setCounterPaid(true);
+      return toast("This bill is already marked PAID.");
+    }
+
+    try {
+      const savedOrders = await Promise.all(
+        billItems.map((order) =>
+          api(`/orders/${order._id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              paid: true,
+              paymentMethod: "Cash",
+              paymentReference: "Paid at counter",
+            }),
+          }),
+        ),
+      );
+
+      setOrders((previous) =>
+        previous.map(
+          (order) =>
+            savedOrders.find((saved) => saved._id === order._id) || order,
+        ),
+      );
+
+      setCounterPaid(true);
+      toast("Payment recorded as PAID at counter.");
+    } catch (error) {
+      toast(error.message);
+    }
+  };
   const staffLogin = async (e) => {
     e.preventDefault();
     try {
@@ -1567,29 +1601,7 @@ function App() {
                   {t("each", "har ek")}
                 </small>
               </div>
-              {billTotal > 0 && (
-                <div className="payment-qr">
-                  {paymentQR ? (
-                    <img src={paymentQR} />
-                  ) : (
-                    <div className="qr-placeholder">
-                      <QrCode size={72} />
-                    </div>
-                  )}
-                  <span>
-                    {t(
-                      "Scan to pay with any UPI app",
-                      "Kisi bhi UPI app se scan karein",
-                    )}
-                  </span>
-                  <small>
-                    {t(
-                      "Amount is pre-filled · GST included",
-                      "Rakam pehle se bhari hai · GST shaamil",
-                    )}
-                  </small>
-                </div>
-              )}
+
               {billTotal > 0 && (
                 <div className="payment-qr">
                   {paymentQR ? (
@@ -1624,23 +1636,21 @@ function App() {
                   )
                 }
               >
+                {(counterPaid || billItems.length === 0) && (
+                  <div
+                    className="status status-paid"
+                    style={{ margin: "12px 0", padding: "8px 12px" }}
+                  >
+                    ✓ PAID
+                  </div>
+                )}
                 Pay Online · Scan UPI QR
               </button>
 
-              <button
-                className="outline-btn wide"
-                onClick={() => toast("Please pay at the billing counter.")}
-              >
+              <button className="outline-btn wide" onClick={payAtCounter}>
                 Pay at Counter
               </button>
 
-              <button className="outline-btn wide" onClick={shareWhatsApp}>
-                Share receipt on WhatsApp
-              </button>
-
-              <button className="primary-btn wide" onClick={printBill}>
-                <Download size={16} /> Download your bill
-              </button>
               <button className="outline-btn wide" onClick={shareWhatsApp}>
                 Share receipt on WhatsApp
               </button>
