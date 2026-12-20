@@ -272,6 +272,8 @@ function App() {
   const loadOrders = () =>
     api("/orders")
       .then((data) => {
+        console.log("Orders loaded:", data);
+
         if (
           ordersLoaded.current &&
           audioContext.current &&
@@ -280,6 +282,7 @@ function App() {
           const ctx = audioContext.current,
             osc = ctx.createOscillator(),
             gain = ctx.createGain();
+
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.frequency.value = 880;
@@ -287,11 +290,15 @@ function App() {
           osc.start();
           osc.stop(ctx.currentTime + 0.22);
         }
+
         seenOrders.current = new Set(data.map((o) => String(o._id)));
         ordersLoaded.current = true;
         setOrders(data);
       })
-      .catch(() => {});
+      .catch((error) => {
+        console.error("Orders loading failed:", error);
+        toast(`Orders loading failed: ${error.message}`);
+      });
   const loadStaffData = () => {
     loadOrders();
     api("/waiter-calls")
@@ -931,39 +938,39 @@ function App() {
               </>
             )}
             {["manager", "kitchen", "billing", "waiter"].includes(
-                  staffRole,
-                ) && (
-                  <section className="dash-panel">
-                    <div className="panel-head">
-                      <h2>
-                        <BellRing size={19} /> Waiter Calls
-                      </h2>
-                      <span className="count-pill">
-                        {waiterCalls.length} Pending
-                      </span>
+              staffRole,
+            ) && (
+              <section className="dash-panel">
+                <div className="panel-head">
+                  <h2>
+                    <BellRing size={19} /> Waiter Calls
+                  </h2>
+                  <span className="count-pill">
+                    {waiterCalls.length} Pending
+                  </span>
+                </div>
+
+                {waiterCalls.length === 0 ? (
+                  <p>No pending waiter calls.</p>
+                ) : (
+                  waiterCalls.map((call) => (
+                    <div key={call._id} className="order-card">
+                      <div>
+                        <strong>Table {call.table}</strong>
+                        <p>Customer needs assistance</p>
+                      </div>
+
+                      <button
+                        className="primary-btn"
+                        onClick={() => attendCall(call._id)}
+                      >
+                        <Check size={16} /> Attended
+                      </button>
                     </div>
-
-                    {waiterCalls.length === 0 ? (
-                      <p>No pending waiter calls.</p>
-                    ) : (
-                      waiterCalls.map((call) => (
-                        <div key={call._id} className="order-card">
-                          <div>
-                            <strong>Table {call.table}</strong>
-                            <p>Customer needs assistance</p>
-                          </div>
-
-                          <button
-                            className="primary-btn"
-                            onClick={() => attendCall(call._id)}
-                          >
-                            <Check size={16} /> Attended
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </section>
+                  ))
                 )}
+              </section>
+            )}
             {staffRole === "manager" && (
               <>
                 <MenuEditor menu={menu} onSave={saveMenuItem} />
