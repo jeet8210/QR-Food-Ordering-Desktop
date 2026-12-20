@@ -296,6 +296,7 @@ function App() {
     loadOrders();
     api("/waiter-calls")
       .then((data) => {
+        console.log("WAITER CALLS API DATA:", data);
         setWaiterCalls(Array.isArray(data) ? data : []);
       })
       .catch((error) => {
