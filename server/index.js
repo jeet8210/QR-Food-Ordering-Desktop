@@ -35,7 +35,7 @@ const memoryAvailability = new Map();
 let memoryWaiterCalls=[];let memoryFeedback=[];let memoryReservations=[];const memoryMembers=new Map();const memoryGatewayOrders=new Map();
 const staffSessions = new Map();
 const timingSafeMatch=(left,right)=>{const a=Buffer.from(String(left));const b=Buffer.from(String(right));return a.length===b.length&&timingSafeEqual(a,b)};
-const requireStaff=(req,res,next)=>{const token=req.get('authorization')?.replace(/^Bearer\s+/i,'');const session=staffSessions.get(token);if(!token||!session||session.expires<Date.now()){if(token)staffSessions.delete(token);return res.status(401).json({error:'Staff session expired. Please sign in again.'})}req.staffRole=session.role;next()};
+const requireStaff=(req,res,next)=>{const token=req.get('authorization')?.replace(/^Bearer\s+/i,'');const session=staffSessions.get(token);if(!token||!session||session.expires<Date.now()){if(token)staffSessions.delete(token);return res.status(401).json({error:'Staff session expired. Please sign in again.'})}req.staffRole=String(session.role).toLowerCase().trim();next()};
 const requireRoles=(...roles)=>(req,res,next)=>requireStaff(req,res,error=>{if(error)return next(error);if(!roles.includes(req.staffRole))return res.status(403).json({error:'This staff role cannot access that section.'});next()});
 let Order;
 let TableState;
