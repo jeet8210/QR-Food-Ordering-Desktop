@@ -453,7 +453,7 @@ function App() {
         sessionStorage.setItem("staffToken", r.token);
         setStaffRole(r.role);
         setLogged(true);
-        loadOrders();
+        loadStaffData();
       }
     } catch (error) {
       toast(error.message);
