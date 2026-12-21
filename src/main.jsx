@@ -451,21 +451,31 @@ function App() {
     if (view === "bill" && paymentAmount > 0) makePayment();
   }, [view, paymentAmount]);
   const payAtCounter = async () => {
+    const requested = billItems.filter(
+      (order) => order.counterPaymentRequested,
+    );
+
+    const notRequested = billItems.filter(
+      (order) => !order.counterPaymentRequested,
+    );
+
     if (!billItems.length) {
       setCounterPaid(true);
       return toast("This bill is already marked PAID.");
     }
 
+    if (!notRequested.length) {
+      return toast(
+        "Counter payment request sent. Please pay the staff at the billing counter.",
+      );
+    }
+
     try {
       const savedOrders = await Promise.all(
-        billItems.map((order) =>
-          api(`/orders/${order._id}`, {
-            method: "PATCH",
-            body: JSON.stringify({
-              paid: true,
-              paymentMethod: "Cash",
-              paymentReference: "Paid at counter",
-            }),
+        notRequested.map((order) =>
+          api(`/orders/${order._id}/counter-payment-request`, {
+            method: "POST",
+            body: JSON.stringify({}),
           }),
         ),
       );
@@ -477,8 +487,7 @@ function App() {
         ),
       );
 
-      setCounterPaid(true);
-      toast("Payment recorded as PAID at counter.");
+      toast("Counter payment requested. Please pay at the billing counter.");
     } catch (error) {
       toast(error.message);
     }
@@ -907,6 +916,80 @@ function App() {
                 </strong>
               </div>
             </div>
+            {["manager", "billing"].includes(staffRole) && (
+              <section className="dash-panel">
+                <div className="panel-head">
+                  <h2>Pending Counter Payments</h2>
+
+                  <span className="count-pill">
+                    {
+                      orders.filter(
+                        (o) =>
+                          o.counterPaymentRequested &&
+                          !o.paid &&
+                          o.status !== "Cancelled",
+                      ).length
+                    }{" "}
+                    Pending
+                  </span>
+                </div>
+
+                {orders.filter(
+                  (o) =>
+                    o.counterPaymentRequested &&
+                    !o.paid &&
+                    o.status !== "Cancelled",
+                ).length === 0 ? (
+                  <p>No counter payment requests pending.</p>
+                ) : (
+                  orders
+                    .filter(
+                      (o) =>
+                        o.counterPaymentRequested &&
+                        !o.paid &&
+                        o.status !== "Cancelled",
+                    )
+                    .map((o) => (
+                      <article className="billing-row" key={o._id}>
+                        <div>
+                          <b>Table {o.table}</b>
+                          <small>
+                            {o.orderNo} · {o.items?.length || 0} items
+                          </small>
+                        </div>
+
+                        <strong>{money(o.total)}</strong>
+
+                        <span className="status">Pending Counter Payment</span>
+
+                        <button
+                          className="paid-btn"
+                          onClick={async () => {
+                            try {
+                              await api(`/orders/${o._id}`, {
+                                method: "PATCH",
+                                body: JSON.stringify({
+                                  paid: true,
+                                  paymentMethod: "Cash",
+                                  paymentReference: "Paid at counter",
+                                }),
+                              });
+
+                              toast(`Table ${o.table} payment confirmed.`);
+
+                              await loadStaffData();
+                            } catch (error) {
+                              toast(error.message);
+                            }
+                          }}
+                        >
+                          Confirm Cash Payment
+                        </button>
+                      </article>
+                    ))
+                )}
+              </section>
+            )}
             {["manager", "kitchen"].includes(staffRole) && (
               <section className="dash-panel">
                 <div className="panel-head">
